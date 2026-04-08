@@ -1,0 +1,179 @@
+/* ================================================================
+ * server.c - UDP Multicast Server for JSON File Metadata Reception
+ *
+ * Author: Elijah Heimsoth
+ * Date: 03-17-2026
+ *
+ * Joins a multicast group and receives serialized JSON strings over
+ * UDP. Each datagram contains metadata for one file (or an array of
+ * file objects). The server parses the JSON with cJSON and prints it.
+ *
+ * Runs continuously until Ctrl+C.
+ *
+ * Usage: ./server <multicast_ip> <port>
+ * Example: ./server 239.0.0.1 5000
+ * ================================================================ */
+
+// C library headers
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+// Networking headers
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+// cJSON library
+#include "cJSON.h"
+
+// Shared utilities
+#include "utils/utils.h"
+
+/* ================================================================
+ * BUFFER_SIZE: Maximum bytes for an incoming UDP datagram.
+ *
+ * The maximum UDP payload is 65507 bytes
+ * 65535 - 20 byte IP header - 8 byte UDP header
+ * = 65507 + 1 byte null terminator
+ * = 65508
+ * ================================================================ */
+#define BUFFER_SIZE 65508
+
+
+/* ================================================================
+ * main():
+ * Orchestrator for Server
+ *
+ * Flow:
+ *   1. Validate arguments (multicast IP, port)
+ *   2. Create socket and bind to port
+ *   3. Join the multicast group
+ *   4. Receive loop:
+ *      - receive object OR array JSON string
+ *      - parse
+ *      - display
+ *      - repeat
+ *   5. Cleanup (unreachable, server runs until Ctrl+C)
+ * ================================================================ */
+int main(int argc, char *argv[]) {
+    int sd;                             // Socket descriptor
+    struct sockaddr_in server_address;  // Server address structure
+    int portNumber;                     // Validated port number
+    char *dirPath;                      // Unused for server (set to NULL)
+
+    printf("========================SETUP========================\n");
+
+    /* ----------------------------------------------------------
+     * Step 1: Validate arguments and set server IP address
+     *
+     * MODE_SERVER expects: ./server <multicast_ip> <port>
+     * ---------------------------------------------------------- */
+    struct in_addr multicast_check;
+    validateArguments(argc, argv, &multicast_check, &portNumber, &dirPath, MODE_SERVER);
+
+    // Step 2: Create UDP socket and bind to port
+    setupSocket(&sd, portNumber, &server_address, MODE_SERVER);
+
+    // Step 3: Join the multicast group
+    if (joinMulticastGroup(sd, argv[1]) == -1) {
+        printf("Error: Failed to join multicast group %s\n", argv[1]);
+        close(sd);
+        exit(1);
+    }
+
+    printf("Socket created, joined multicast group %s on port %d...\n",
+           argv[1], portNumber);
+    printf("=====================================================\n");
+    printf("Listening for incoming JSON data...\n\n");
+
+    // Step 4: Receive loop
+    char buffer[BUFFER_SIZE];              // Buffer for incoming datagram
+    struct sockaddr_in client_address;     // Filled by recvfrom() with sender info
+    socklen_t addr_len;                    // Length of client address struct
+    int bytesReceived;                     // Number of bytes received
+    char clientIP[INET_ADDRSTRLEN];        // Sender IP as printable string
+
+    while (1) {
+        // Reset addr_len before EACH recvfrom() call.
+        addr_len = sizeof(client_address);
+
+        // recvfrom(): Receive a UDP datagram.
+        bytesReceived = recvfrom(sd, buffer, BUFFER_SIZE - 1, 0,
+                                (struct sockaddr *)&client_address, &addr_len);
+
+        if (bytesReceived == -1) {
+            perror("recvfrom");
+            continue; // Skip and continue running
+        }
+
+        // Null terminate buffer
+        buffer[bytesReceived] = '\0';
+
+        // Convert client binary IP to string and display
+        inet_ntop(AF_INET, &client_address.sin_addr, clientIP, INET_ADDRSTRLEN);
+        printf("Received from %s:%d\n", clientIP, ntohs(client_address.sin_port));
+        printf("=====================================================\n");
+
+        // Parse the received JSON string with cJSON object
+        cJSON *json = cJSON_Parse(buffer);
+        if (json == NULL) {
+            printf("Error: Invalid JSON received.\n");
+            printf("Raw data: %s\n", buffer);
+            printf("=====================================================\n\n");
+            continue; // Don't crash, keep listening
+        }
+
+        /* ----------------------------------------------------------
+         * Array vs Object Detection
+         *
+         * Client may send one JSON object at a time or send a JSON
+         * array containing multiple file objects. Need to handle both
+         * cases.
+         * ---------------------------------------------------------- */
+        // Array case: iterate over each element in the array
+        if (cJSON_IsArray(json)) {
+            int arraySize = cJSON_GetArraySize(json);
+            printf("Received array with %d file(s):\n\n", arraySize);
+
+            for (int i = 0; i < arraySize; i++) {
+                cJSON *item = cJSON_GetArrayItem(json, i);
+                // Print the parsed JSON
+                char *printed = cJSON_Print(item);
+                if (printed != NULL) {
+                    printf("%s\n", printed);
+                    cJSON_free(printed);
+                }
+                else {
+                    printf("Error: Could not print array item %d\n", i);
+                }
+            }
+        }
+        // Single object case: print it directly
+        else if (cJSON_IsObject(json)) {
+            // Print the parsed JSON
+            char *printed = cJSON_Print(json);
+            if (printed != NULL) {
+                printf("%s\n", printed);
+                cJSON_free(printed);
+            } else {
+                printf("Error: Could not print JSON object\n");
+            }
+        } 
+        // Unexpected JSON type (not an object or array)
+        else {
+            printf("Error: Unexpected JSON format (not an object or array)\n");
+            printf("Raw data: %s\n", buffer);
+        }
+
+        // Free the cJSON object
+        cJSON_Delete(json);
+
+        printf("=====================================================\n\n");
+    }
+
+    /* Cleanup (unreachable, loop runs until Ctrl+C) */
+    close(sd);
+    return 0;
+}
