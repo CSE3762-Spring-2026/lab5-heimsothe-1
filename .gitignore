@@ -12,4 +12,4 @@ server
 *.dSYM/
 
 # Chunk output
-Files/CHUNKS/
+CHUNKS/
