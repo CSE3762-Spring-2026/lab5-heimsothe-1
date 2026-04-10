@@ -10,7 +10,7 @@
 #define FILE_PROCESSING_H
 
 #include <stddef.h>
-#include "cJSON.h"
+#include "libs/cJSON.h"
 
 // Constants
 #define SHA256_DIGEST_LENGTH 32       // 32 bytes in a SHA256 hash

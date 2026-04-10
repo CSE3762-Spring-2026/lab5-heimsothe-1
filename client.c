@@ -28,7 +28,7 @@
 #include <netinet/in.h>
 
 // Project headers
-#include "cJSON.h"
+#include "libs/cJSON.h"
 #include "utils/utils.h"
 #include "file_processing.h"
 

@@ -12,7 +12,7 @@
 #ifndef UTILS_H
 #define UTILS_H
 
-#include "../cJSON.h"
+#include "../libs/cJSON.h"
 #include <netinet/in.h>
 
 /* ================================================================

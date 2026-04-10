@@ -26,7 +26,7 @@
 #include <arpa/inet.h>
 
 // cJSON library
-#include "cJSON.h"
+#include "libs/cJSON.h"
 
 // Shared utilities
 #include "utils/utils.h"
