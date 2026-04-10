@@ -10,7 +10,7 @@
  * JSON metadata as a separate UDP datagram to a multicast group.
  *
  * Usage: ./client <multicast_ip> <port> <directory_path>
- * Example: ./client 239.0.0.1 5000 /Files
+ * Example: ./client 239.0.0.1 5000 ./input/AllFiles
  * ================================================================ */
 
 // C library headers
