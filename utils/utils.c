@@ -6,7 +6,6 @@
  * Functions:
  *   validateArguments() - CLI argument validation
  *   setupSocket()       - UDP socket creation and configuration
- *   joinMulticastGroup() - IP multicast group membership
  * ================================================================ */
 
 #include <stdio.h>
@@ -152,53 +151,3 @@ void setupSocket(int *sd, int port, struct sockaddr_in *address, ProgramMode mod
 }
 
 
-/* ================================================================
- * joinMulticastGroup():
- * Join a UDP socket to a multicast group
- *
- * Parameters:
- *  - sd: socket descriptor
- *  - multicastIP: multicast group IP address
- *
- * Returns:
- *  - 0 on success
- *  - -1 on error (perror)
- * ================================================================ */
-int joinMulticastGroup(int sd, const char *multicastIP) {
-    struct ip_mreq mreq;
-
-    // Zero out multicast request structure
-    memset(&mreq, 0, sizeof(mreq));
-
-    /* -------------------------------------------------------------
-     * 1. Convert the multicast IP string to binary
-     * 2. Fill in the multicast request structure
-     *     - imr_multiaddr: multicast group IP address
-     *     - imr_interface: which network interface to use
-     * -------------------------------------------------------------- */
-    int result = inet_pton(AF_INET, multicastIP, &mreq.imr_multiaddr);
-    if (result == 0) {
-        fprintf(stderr, "joinMulticastGroup: invalid IP address format: %s\n",
-                multicastIP);
-        return -1;
-    }
-    else if (result == -1) {
-        perror("inet_pton");
-        return -1;
-    }
-    mreq.imr_interface.s_addr = htonl(INADDR_ANY);
-
-    /* -------------------------------------------------------------
-     * Join the multicast group
-     * 
-     * - IPPROTO_IP: IP Proctocol IPv4 level option
-     * - IP_ADD_MEMBERSHIP: Add multicast membership option
-     * ------------------------------------------------------------- */
-    if (setsockopt(sd, IPPROTO_IP, IP_ADD_MEMBERSHIP,
-                   &mreq, sizeof(mreq)) == -1) {
-        perror("setsockopt IP_ADD_MEMBERSHIP");
-        return -1;
-    }
-
-    return 0;
-}

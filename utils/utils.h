@@ -6,7 +6,6 @@
  * Functions:
  *   validateArguments() - CLI argument validation
  *   setupSocket()       - UDP socket creation and configuration
- *   joinMulticastGroup() - IP multicast group membership
  * ================================================================ */
 
 #ifndef UTILS_H
@@ -61,19 +60,5 @@ void validateArguments(int argc, char *argv[], struct in_addr *addr,
  * ================================================================ */
 void setupSocket(int *sd, int port, struct sockaddr_in *address, ProgramMode mode);
 
-
-/* ================================================================
- * joinMulticastGroup():
- * Join a UDP socket to a multicast group
- *
- * Parameters:
- *  - sd: socket descriptor
- *  - multicastIP: multicast group IP address
- *
- * Returns:
- *  - 0 on success
- *  - -1 on error (perror)
- * ================================================================ */
-int joinMulticastGroup(int sd, const char *multicastIP);
 
 #endif /* UTILS_H */
