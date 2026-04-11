@@ -33,6 +33,10 @@
 // Shared utilities
 #include "utils/utils.h"
 
+// File registry for client tracking
+#include "file_registry.h"
+
+
 /* ================================================================
  * BUFFER_SIZE: Maximum bytes for an incoming UDP datagram.
  *
@@ -45,6 +49,7 @@
 
 
 int joinMulticastGroup(int sd, const char *multicastIP);
+void handleFileObject(struct FileInfo **head, cJSON *obj, const char *ip, int port);
 
 
 /* ================================================================
@@ -57,8 +62,9 @@ int joinMulticastGroup(int sd, const char *multicastIP);
  *   3. Join the multicast group
  *   4. Receive loop:
  *      - receive object OR array JSON string
- *      - parse
- *      - display
+ *      - parse and display
+ *      - register files in FileInfo linked list
+ *      - print the full file registry
  *      - repeat
  *   5. Cleanup (unreachable, server runs until Ctrl+C)
  * ================================================================ */
@@ -67,6 +73,7 @@ int main(int argc, char *argv[]) {
     struct sockaddr_in server_address;  // Server address structure
     int portNumber;                     // Validated port number
     char *dirPath;                      // Unused for server (set to NULL)
+    struct FileInfo *fileList = NULL;   // Linked list head for file registry
 
     printf("========================SETUP========================\n");
 
@@ -99,6 +106,7 @@ int main(int argc, char *argv[]) {
     socklen_t addr_len;                    // Length of client address struct
     int bytesReceived;                     // Number of bytes received
     char clientIP[INET_ADDRSTRLEN];        // Sender IP as printable string
+    int lastRegistryLines = 0;             // Lines printed by the last registry display
 
     while (1) {
         // Reset addr_len before EACH recvfrom() call.
@@ -111,6 +119,27 @@ int main(int argc, char *argv[]) {
         if (bytesReceived == -1) {
             perror("recvfrom");
             continue; // Skip and continue running
+        }
+
+        /* ----------------------------------------------------------
+         * Erase ONLY the previous file registry section.
+         *
+         * Move the cursor up by the number of lines the last 
+         * printFileList() call produced, then erase from the cursor
+         * to the end of the screen. Preserves the setup banner and 
+         * all log messages (received from, registration arrows) while 
+         * the registry table refreshes in place at the bottom.
+         *
+         * ANSI escape sequences used:
+         *  - \033[<N>A: move cursor up N lines
+         *  - \033[J: erase from cursor to end of screen
+         *
+         * On the very first datagram (lastRegistryLines == 0),
+         * nothing is erased.
+         * ---------------------------------------------------------- */
+        if (lastRegistryLines > 0) {
+            printf("\033[%dA\033[J", lastRegistryLines);
+            printf("\n");  // Flushes and adds blank line separating previous entry
         }
 
         // Null terminate buffer
@@ -153,6 +182,10 @@ int main(int argc, char *argv[]) {
                 else {
                     printf("Error: Could not print array item %d\n", i);
                 }
+
+                // Register this file in the linked list
+                handleFileObject(&fileList, item, clientIP,
+                                 ntohs(client_address.sin_port));
             }
         }
         // Single object case: print it directly
@@ -165,20 +198,27 @@ int main(int argc, char *argv[]) {
             } else {
                 printf("Error: Could not print JSON object\n");
             }
-        } 
+
+            // Register this file in the linked list
+            handleFileObject(&fileList, json, clientIP,
+                             ntohs(client_address.sin_port));
+        }
         // Unexpected JSON type (not an object or array)
         else {
             printf("Error: Unexpected JSON format (not an object or array)\n");
             printf("Raw data: %s\n", buffer);
         }
 
+        /* Display the full file registry after each datagram
+         * Store line count to erase this section next time */
+        lastRegistryLines = printFileList(fileList);
+
         // Free the cJSON object
         cJSON_Delete(json);
 
-        printf("=====================================================\n\n");
     }
 
-    /* Cleanup (unreachable, loop runs until Ctrl+C) */
+    // Cleanup (unreachable, loop runs until Ctrl+C)
     close(sd);
     return 0;
 }
@@ -234,4 +274,25 @@ int joinMulticastGroup(int sd, const char *multicastIP) {
     }
 
     return 0;
+}
+
+
+
+/* ================================================================
+ * handleFileObject():
+ * Helper to register a single JSON file object into the linked
+ * list and report the result.
+ *
+ * Parameters:
+ *   head      - pointer to pointer to the linked list head
+ *   obj       - parsed cJSON object containing file metadata
+ *   ip        - sender's IP address string
+ *   port      - sender's port number
+ * ================================================================ */
+void handleFileObject(struct FileInfo **head, cJSON *obj,
+                      const char *ip, int port) {
+    int result = registerFile(head, obj, ip, port);
+    if (result != 0) {
+        printf("Warning: Failed to register file from %s:%d\n", ip, port);
+    }
 }
