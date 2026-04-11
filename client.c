@@ -2,7 +2,7 @@
  * client.c - UDP Multicast Client for File Metadata Transmission
  *
  * Author: Elijah Heimsoth
- * Date: 03-17-2026
+ * Date: 04-10-2026
  *
  * Reads a directory of files, breaks each file into 500KB chunks,
  * computes SHA256 hashes for each chunk and the full file, then

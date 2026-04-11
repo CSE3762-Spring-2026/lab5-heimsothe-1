@@ -1,5 +1,8 @@
 /* ================================================================
  * file_processing.c - File Chunking and SHA256 Hashing
+ * 
+ * Author: Elijah Heimsoth
+ * Date: 04-10-2026
  *
  * Reads files in 500KB chunks, computes SHA256 hashes for each
  * chunk and the full file, and stores chunks to disk.

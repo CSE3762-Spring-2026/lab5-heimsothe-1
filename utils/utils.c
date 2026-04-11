@@ -1,5 +1,8 @@
 /* ================================================================
  * utils.h - Shared Utility Functions
+ * 
+ * Author: Elijah Heimsoth
+ * Date: 04-10-2026
  *
  * Common functions used by both client and server programs.
  * 

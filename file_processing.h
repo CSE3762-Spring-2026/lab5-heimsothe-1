@@ -1,6 +1,9 @@
 /* ================================================================
  * file_processing.h - File Chunking and SHA256 Hashing
- *
+ * 
+ * Author: Elijah Heimsoth
+ * Date: 04-10-2026
+ * 
  * Functions for reading files in chunks, computing SHA256 hashes,
  * and storing chunks to disk. Used by the client to prepare files
  * for multicast distribution.
