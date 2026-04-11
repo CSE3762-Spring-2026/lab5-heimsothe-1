@@ -1,18 +1,17 @@
 # ================================================================
-# Makefile - Lab 4: JSON Data Reception and Formatting
+# Makefile - Lab 5: Server-Side File Registry with Client Tracking
 # Author: Elijah Heimsoth
-# Date: 03/17/2026
+# Date: 04-10-2026
 # ================================================================
 
 CC = gcc
 CFLAGS = -Wall -g
 
-C_SRCS = client.c cJSON.c file_processing.c utils/utils.c
-C_HDRS = cJSON.h file_processing.h utils/utils.h
-# C_ARRAY_SRCS = client_send_array.c cJSON.c file_processing.c utils/utils.c
+C_SRCS = client.c libs/cJSON.c file_processing.c utils/utils.c
+C_HDRS = libs/cJSON.h file_processing.h utils/utils.h
 
-S_SRCS = server.c cJSON.c utils/utils.c
-S_HDRS = cJSON.h utils/utils.h
+S_SRCS = server.c libs/cJSON.c utils/utils.c file_registry.c
+S_HDRS = libs/cJSON.h utils/utils.h file_registry.h
 
 LIBS = -lssl -lcrypto
 
