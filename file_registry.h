@@ -16,7 +16,7 @@
 #include <arpa/inet.h>   // for INET_ADDRSTRLEN
 #include "libs/cJSON.h"  // for cJSON type in registerFile()
 
-#define MAXPEERS 10      // Maximum number of clients per file
+#define MAXPEERS 100      // Maximum number of clients per file
 
 /* ================================================================
  * FileInfo struct:
